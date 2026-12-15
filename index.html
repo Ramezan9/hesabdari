@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حسابداری من</title>
+<style>
+:root{--bg:#08111f;--panel:#111f32;--panel2:#172943;--line:#263c5c;--blue:#1688ff;--green:#16c784;--red:#ff626b;--muted:#9bb0ca;--white:#f4f8ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07101d,#0c1a2c);color:var(--white);font-family:Tahoma,Arial,sans-serif}
+header{padding:20px 16px 12px;position:sticky;top:0;background:#091525ee;backdrop-filter:blur(10px);z-index:2;border-bottom:1px solid var(--line)}
+h1{font-size:22px;margin:0 0 5px}small,.muted{color:var(--muted)}main{max-width:760px;margin:auto;padding:16px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.card,.panel{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:15px}
+.amount{font-size:22px;font-weight:bold;margin-top:12px;direction:ltr;text-align:right}
+.green{color:var(--green)}.blue{color:#56adff}.red{color:var(--red)}
+.actions{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+button,.btn{border:1px solid var(--line);background:#142944;color:var(--white);padding:12px 14px;border-radius:13px;font:inherit;cursor:pointer}
+button.primary{background:linear-gradient(120deg,#0877e8,#1555b7);border:0}
+button.good{background:#0b503e;border-color:#147e61}button.bad{background:#572b34;border-color:#85414c}
+input,select,textarea{width:100%;background:#091728;border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--white);font:inherit;margin:6px 0 12px}
+label{font-size:13px;color:var(--muted)}.section{margin-top:20px}.section h2{font-size:17px}
+.item{padding:13px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.hidden{display:none!important}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{flex:1}
+.pill{font-size:12px;color:#c5d8f3;background:#213957;padding:5px 9px;border-radius:20px}
+.customer{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.customer strong{display:block;margin-bottom:5px}.empty{text-align:center;padding:24px;color:var(--muted)}
+.back{margin-bottom:12px}.foot{font-size:11px;color:var(--muted);text-align:center;padding:24px 8px}
+@media(max-width:420px){.cards{grid-template-columns:1fr 1fr}.amount{font-size:18px}.card{padding:12px}}
+</style>
+</head>
+<body>
+<header><div class="row"><div><h1>حسابداری من</h1><small>مدیریت مشتریان، واریز و برداشت</small></div><span class="pill">نسخه آزمایشی</span></div></header>
+<main>
+<section id="home">
+  <div class="cards">
+    <div class="card"><div class="muted">تراز تومان</div><div class="amount blue" id="tomanTotal">۰</div></div>
+    <div class="card"><div class="muted">تراز افغانی</div><div class="amount green" id="afnTotal">۰</div></div>
+  </div>
+  <div class="actions">
+    <button class="primary" onclick="show('customers')">👥 مشتریان</button>
+    <button onclick="openCustomerForm()">＋ افزودن مشتری</button>
+    <button class="good" onclick="openTxForm()">⬆ ثبت واریز</button>
+    <button class="bad" onclick="openTxForm('برداشت')">⬇ ثبت برداشت</button>
+    <button onclick="show('history')">🧾 همه تراکنش‌ها</button>
+    <button onclick="backup()">⬇ پشتیبان‌گیری</button>
+  </div>
+  <div class="panel section"><div class="row"><h2>آخرین تراکنش‌ها</h2><button onclick="show('history')">مشاهده همه</button></div><div id="recent"></div></div>
+</section>
+
+<section id="customers" class="hidden">
+  <button class="back" onclick="show('home')">← بازگشت</button>
+  <div class="row"><h2>مشتریان</h2><button class="primary" onclick="openCustomerForm()">＋ مشتری جدید</button></div>
+  <input id="customerSearch" placeholder="جست‌وجوی نام یا شماره..." oninput="renderCustomers()">
+  <div class="panel" id="customerList"></div>
+</section>
+
+<section id="customerDetail" class="hidden">
+  <button class="back" onclick="show('customers')">← بازگشت به مشتریان</button>
+  <div class="panel">
+    <div class="row"><div><h2 id="detailName"></h2><small id="detailPhone"></small></div><button onclick="editCurrentCustomer()">ویرایش</button></div>
+    <div class="cards">
+      <div class="card"><div class="muted">مانده تومان</div><div class="amount blue" id="detailToman">۰</div></div>
+      <div class="card"><div class="muted">مانده افغانی</div><div class="amount green" id="detailAfn">۰</div></div>
+    </div>
+    <div class="toolbar"><button class="good" onclick="openTxForm('واریز',currentCustomer)">＋ واریز</button><button class="bad" onclick="openTxForm('برداشت',currentCustomer)">－ برداشت</button></div>
+  </div>
+  <div class="panel section"><h2>سوابق تراکنش</h2><div id="customerTx"></div></div>
+</section>
+
+<section id="history" class="hidden">
+  <button class="back" onclick="show('home')">← بازگشت</button><h2>همه تراکنش‌ها</h2>
+  <div class="panel" id="allTx"></div>
+</section>
+
+<section id="customerForm" class="hidden">
+  <button class="back" onclick="show('customers')">← بازگشت</button><div class="panel"><h2 id="customerFormTitle">افزودن مشتری</h2>
+  <label>نام مشتری</label><input id="cName" placeholder="نام و نام خانوادگی">
+  <label>شماره تماس (اختیاری)</label><input id="cPhone" placeholder="شماره تماس">
+  <button class="primary" onclick="saveCustomer()">ذخیره مشتری</button></div>
+</section>
+
+<section id="txForm" class="hidden">
+  <button class="back" onclick="backFromTx()">← بازگشت</button><div class="panel"><h2 id="txTitle">ثبت تراکنش</h2>
+  <label>مشتری</label><select id="txCustomer"></select>
+  <label>نوع تراکنش</label><select id="txType"><option>واریز</option><option>برداشت</option></select>
+  <label>ارز</label><select id="txCurrency"><option value="تومان">تومان</option><option value="افغانی">افغانی</option></select>
+  <label>مبلغ</label><input id="txAmount" type="number" min="1" placeholder="مبلغ را وارد کنید">
+  <label>توضیحات</label><textarea id="txNote" rows="2" placeholder="توضیحات (اختیاری)"></textarea>
+  <label>تاریخ و ساعت</label><input id="txDate" type="datetime-local">
+  <button class="primary" onclick="saveTx()">ثبت تراکنش</button></div>
+</section>
+<div class="foot">اطلاعات این نسخه آزمایشی فقط در همین مرورگر ذخیره می‌شود. برای استفاده دائمی و ورود از تلگرام باید به سرور و پایگاه داده متصل شود.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let db=JSON.parse(localStorage.getItem('hesabdari_demo')||'{"customers":[],"tx":[]}');
+let currentCustomer=null,editingCustomer=null,returnTo='home';
+const fmt=n=>Number(n||0).toLocaleString('fa-IR');
+const nowLocal=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+function persist(){localStorage.setItem('hesabdari_demo',JSON.stringify(db));renderHome()}
+function show(id){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));$(id).classList.remove('hidden');if(id==='customers')renderCustomers();if(id==='history')renderHistory();if(id==='home')renderHome()}
+function balance(cid,currency){return db.tx.filter(t=>t.cid===cid&&t.currency===currency).reduce((a,t)=>a+(t.type==='واریز'?1:-1)*Number(t.amount),0)}
+function signed(t){return (t.type==='واریز'?'+':'−')+fmt(t.amount)+' '+t.currency}
+function txHtml(t,withName=false){let c=db.customers.find(x=>x.id===t.cid);return `<div class="item"><div class="row"><strong class="${t.type==='واریز'?'green':'red'}">${signed(t)}</strong><span class="pill">${t.type}</span></div>${withName&&c?`<div>${esc(c.name)}</div>`:''}<small>${esc(t.note||'بدون توضیحات')} · ${new Date(t.date).toLocaleString('fa-IR')}</small><div class="toolbar" style="margin-top:8px"><button onclick="deleteTx('${t.id}')">حذف تراکنش</button></div></div>`}
+function renderHome(){$('tomanTotal').textContent=fmt(db.tx.filter(t=>t.currency==='تومان').reduce((a,t)=>a+(t.type==='واریز'?1:-1)*Number(t.amount),0));$('afnTotal').textContent=fmt(db.tx.filter(t=>t.currency==='افغانی').reduce((a,t)=>a+(t.type==='واریز'?1:-1)*Number(t.amount),0));$('recent').innerHTML=db.tx.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(t=>txHtml(t,true)).join('')||'<div class="empty">هنوز تراکنشی ثبت نشده است.</div>'}
+function renderCustomers(){let q=$('customerSearch').value.trim().toLowerCase();let list=db.customers.filter(c=>(c.name+' '+c.phone).toLowerCase().includes(q));$('customerList').innerHTML=list.map(c=>`<div class="item customer"><div><strong>${esc(c.name)}</strong><small>${esc(c.phone||'بدون شماره')}<br>تومان: ${fmt(balance(c.id,'تومان'))} · افغانی: ${fmt(balance(c.id,'افغانی'))}</small></div><button onclick="openDetail('${c.id}')">مشاهده</button></div>`).join('')||'<div class="empty">مشتری‌ای پیدا نشد.</div>'}
+function openDetail(id){currentCustomer=id;let c=db.customers.find(x=>x.id===id);$('detailName').textContent=c.name;$('detailPhone').textContent=c.phone||'شماره ثبت نشده';$('detailToman').textContent=fmt(balance(id,'تومان'));$('detailAfn').textContent=fmt(balance(id,'افغانی'));let tx=db.tx.filter(t=>t.cid===id).sort((a,b)=>b.date.localeCompare(a.date));$('customerTx').innerHTML=tx.map(t=>txHtml(t)).join('')||'<div class="empty">هنوز تراکنشی ثبت نشده است.</div>';show('customerDetail')}
+function openCustomerForm(id=null){editingCustomer=id;let c=db.customers.find(x=>x.id===id);$('customerFormTitle').textContent=c?'ویرایش مشتری':'افزودن مشتری';$('cName').value=c?.name||'';$('cPhone').value=c?.phone||'';show('customerForm')}
+function editCurrentCustomer(){openCustomerForm(currentCustomer)}
+function saveCustomer(){let name=$('cName').value.trim();if(!name)return alert('نام مشتری را وارد کنید.');if(editingCustomer){let c=db.customers.find(x=>x.id===editingCustomer);c.name=name;c.phone=$('cPhone').value.trim()}else db.customers.push({id:crypto.randomUUID(),name,phone:$('cPhone').value.trim()});persist();show('customers')}
+function openTxForm(type='واریز',cid=null){returnTo=cid?'customerDetail':'home';$('txTitle').textContent='ثبت '+type;$('txType').value=type;$('txAmount').value='';$('txNote').value='';$('txDate').value=nowLocal();$('txCustomer').innerHTML=db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');if(cid)$('txCustomer').value=cid;if(!db.customers.length){alert('ابتدا یک مشتری اضافه کنید.');show('customers');return}show('txForm')}
+function backFromTx(){show(returnTo)}
+function saveTx(){let amount=Number($('txAmount').value);if(!amount||amount<=0)return alert('مبلغ معتبر وارد کنید.');db.tx.push({id:crypto.randomUUID(),cid:$('txCustomer').value,type:$('txType').value,currency:$('txCurrency').value,amount,note:$('txNote').value.trim(),date:new Date($('txDate').value).toISOString()});persist();if(returnTo==='customerDetail')openDetail(currentCustomer);else show('home')}
+function deleteTx(id){if(!confirm('این تراکنش حذف شود؟'))return;db.tx=db.tx.filter(t=>t.id!==id);persist();let active=document.querySelector('main section:not(.hidden)').id;if(active==='customerDetail')openDetail(currentCustomer);else if(active==='history')renderHistory()}
+function renderHistory(){$('allTx').innerHTML=db.tx.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(t=>txHtml(t,true)).join('')||'<div class="empty">تراکنشی ثبت نشده است.</div>'}
+function backup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hesabdari-man-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+renderHome();
+</script>
+</body></html>
